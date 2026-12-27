@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>評論キーワードの網</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* 縦長1画面のリール型：上に「網」を常に出し、下で1語ずつ図解する。単一の夜色テーマ。
+   網は3枚（近代／言葉と私／伝統と現代社会）。最初に入口（3枚のつながり）を出す。 */
+:root{
+  --ink:#0c1120;        /* 夜の地 */
+  --ink2:#151c33;       /* 面 */
+  --line:#3a4769;       /* 消えている線 */
+  --mist:#9aa8c7;       /* 補助の字 */
+  --paper:#eef0f6;      /* 本文の字 */
+  --gold:#e9c27a;       /* いま光っている所 */
+  --warm:#f0a46b;       /* 共同体・身体（あたたかい側） */
+  --cool:#86b7e6;       /* 主体・合理（つめたい側） */
+  --f-disp:"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}body{margin:0}
+body{background:var(--ink);color:var(--paper);font-family:var(--f-body);font-size:16px;line-height:1.7;
+  background-image:radial-gradient(ellipse 80% 50% at 50% 0%,#1a2547 0%,transparent 70%)}
+.wrap{max-width:480px;margin:0 auto;padding-inline:16px;padding-block:6px 0;display:flex;flex-direction:column;gap:8px;min-height:100%;box-sizing:border-box}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+header h1{margin:0;font-family:var(--f-disp);font-weight:500;font-size:16px;letter-spacing:.08em;color:var(--mist)}
+#menu{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #3a4769;background:var(--ink2);color:var(--paper);font:inherit;font-size:14px;cursor:pointer}
+.count{font-variant-numeric:tabular-nums;font-size:14px;color:var(--gold);letter-spacing:.08em}
+/* 網 */
+.net{width:100%;height:auto;display:block}
+.net .e{fill:none;stroke:var(--line);stroke-width:1.2;transition:stroke .5s,opacity .5s}
+.net .e.opp{stroke-dasharray:4 4}
+.net .e.seen{stroke:#5a6a94}
+.net .e.hi{stroke:var(--gold);stroke-width:2.2;filter:url(#glow)}
+.net .n circle{fill:var(--ink2);stroke:var(--line);stroke-width:1.4;transition:all .5s}
+.net .n text{paint-order:stroke;stroke:var(--ink);stroke-width:5px;stroke-linejoin:round;fill:var(--mist);font-size:14px;font-family:var(--f-body);text-anchor:middle;transition:fill .5s}
+.net .n.seen circle{stroke:#7d8cb3;fill:#26304f}
+.net .n.seen text{fill:#c4cbe0}
+.net .n.on circle{fill:var(--gold);stroke:var(--gold);filter:url(#glow)}
+.net .n.on text{fill:var(--gold);font-weight:700}
+.net .n{cursor:pointer}
+.net .n:focus-visible circle{stroke:var(--paper);stroke-width:3}
+.net .n .hit{fill:transparent;stroke:none}
+/* 場面 */
+.scene{flex:1;display:flex;flex-direction:column;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.eyebrow{font-size:14px;letter-spacing:.24em;color:var(--gold);text-align:center;margin-top:4px}
+.term{font-family:var(--f-disp);font-weight:700;font-size:clamp(34px,10vw,46px);line-height:1.25;text-align:center;margin:0;text-wrap:balance;
+  text-shadow:0 0 24px rgba(233,194,122,.35)}
+.term.long{font-size:clamp(28px,8vw,38px)}
+.lede{text-align:center;font-size:16px;word-break:auto-phrase;font-weight:500;margin:0;text-wrap:balance}
+.fig{width:100%;height:auto;display:block}
+.ex{background:var(--ink2);border:1px solid #26304f;border-radius:6px;padding:10px 12px;font-size:16px;word-break:auto-phrase}
+.ex b{display:block;font-size:14px;color:var(--mist);font-weight:500;letter-spacing:.1em;margin-bottom:2px}
+.ex q{font-family:var(--f-disp);quotes:"「" "」"}
+.crumbs{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;font-size:14px}
+.crumbs span{border:1px solid #3a4769;border-radius:999px;padding:2px 10px;color:#c4cbe0}
+.crumbs span.cur{border-color:var(--gold);color:var(--ink);background:var(--gold);font-weight:700}
+.crumbs i{font-style:normal;color:var(--mist)}
+.link{margin:0;text-align:center;font-size:15px;line-height:1.6;color:#c4cbe0;text-wrap:balance;word-break:auto-phrase}
+.pairs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px 10px;align-items:center;font-family:var(--f-disp);font-size:20px;margin:6px auto 0;max-width:320px}
+.pairs .l{text-align:right;color:var(--cool)} .pairs .r{color:var(--warm)} .pairs .x{color:var(--mist);font-size:15px;font-family:var(--f-body)}
+/* 操作 */
+nav{display:flex;gap:8px;position:sticky;bottom:0;z-index:2;background:var(--ink);padding-block:8px calc(10px + env(safe-area-inset-bottom))}
+nav button{flex:1;min-height:48px;border-radius:8px;border:1px solid #3a4769;background:var(--ink2);color:var(--paper);font:inherit;font-size:16px;font-weight:500;cursor:pointer;padding-inline:4px}
+nav button.main{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}
+nav button:disabled{opacity:.35;cursor:default}
+nav button:focus-visible,#menu:focus-visible,.card:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.hint{text-align:center;font-size:14px;color:var(--mist);margin:0}
+/* 図のアニメ */
+.fig text{font-family:var(--f-body);font-size:14px;fill:var(--paper)}
+.fig .sm{font-size:14px;fill:var(--mist)}
+.fig .dp{font-family:var(--f-disp);font-size:20px}
+.draw{stroke-dasharray:var(--l,400);stroke-dashoffset:var(--l,400);animation:draw 1.1s ease forwards;animation-delay:var(--d,0s)}
+.fade{opacity:0;animation:fade .7s ease forwards;animation-delay:var(--d,0s)}
+.dim{animation:dim .8s ease forwards;animation-delay:var(--d,0s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+@keyframes dim{to{opacity:.25}}
+.mv{animation:mv 1.4s cubic-bezier(.6,0,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes mv{to{transform:translate(var(--x,0),var(--y,0))}}
+.grow{transform-box:fill-box;transform-origin:center;animation:grow 1.4s cubic-bezier(.5,0,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes grow{to{transform:scale(var(--s,2))}}
+.sx{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:sx 1.3s ease forwards;animation-delay:var(--d,0s)}
+@keyframes sx{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){
+  .sx{animation:none;transform:none}
+  .draw{animation:none;stroke-dashoffset:0}.fade{animation:none;opacity:1}
+  .mv,.grow,.dim{animation-duration:.01s;animation-delay:0s!important}
+  .net *{transition:none!important}
+}
+@media (max-width:374px){.wrap{padding-inline:8px}}
+/* 入口：3枚の網のつながり */
+[hidden]{display:none!important}
+.gate{display:flex;flex-direction:column}
+.gate h2{font-family:var(--f-disp);font-weight:700;font-size:28px;line-height:1.35;text-align:center;margin:4px 0 6px}
+.gate .lede{margin-bottom:14px}
+.card{display:flex;flex-direction:column;justify-content:flex-start;word-break:auto-phrase;width:100%;box-sizing:border-box;text-align:left;background:var(--ink2);border:1.5px solid #5a6a94;border-radius:8px;padding:12px;color:var(--paper);font:inherit;font-size:16px;line-height:1.55;cursor:pointer}
+.card:hover{border-color:var(--gold)}
+.card strong{display:block;font-family:var(--f-disp);font-size:22px;line-height:1.35;color:var(--gold)}
+.card small{display:block;font-size:14px;color:#c4cbe0;margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gate svg{display:block;width:100%;height:auto}
+.gate svg text{font-family:var(--f-body);font-size:14px;fill:var(--paper);text-anchor:middle}
+.gate svg .k{fill:var(--gold);font-weight:700}
+</style>
+
+<div class="wrap">
+  <header><h1 id="title">評論キーワードの網</h1><span class="count" id="count">00 / 10</span><button id="menu" type="button">網をえらぶ</button></header>
+  <section class="gate" id="gate" hidden></section>
+  <svg class="net" id="net" viewBox="0 0 340 250" role="group" aria-label="評論キーワードのつながりの図">
+    <defs><filter id="glow" filterUnits="userSpaceOnUse" x="-20" y="-20" width="380" height="300"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g id="edges"></g><g id="nodes"></g>
+  </svg>
+  <section class="scene" id="scene" aria-live="polite"></section>
+  <nav id="nav">
+    <button id="prev" type="button">← 前へ</button>
+    <button id="auto" type="button">自動で再生</button>
+    <button id="next" type="button" class="main">次へ →</button>
+  </nav>
+  <p class="hint" id="hint">タップで次へ。網の語を押すとその語へ。</p>
+</div>
+
+<script>
+const N1={
+  kindai:{t:"近代",x:170,y:24,p:"t"},
+  shukaku:{t:"主体／客体",x:62,y:74,p:"r",dy:8},
+  gouri:{t:"合理主義",x:170,y:84,p:"r"},
+  kojin:{t:"個人",x:278,y:74,p:"r"},
+  nigen:{t:"二元論",x:62,y:134,p:"l"},
+  kyodo:{t:"共同体",x:296,y:136},
+  taisho:{t:"自然の対象化",x:128,y:180},
+  kagaku:{t:"科学技術",x:222,y:160,p:"b",dx:-26,dy:4},
+  shintai:{t:"身体",x:34,y:200,p:"b",dx:-10,dy:1},
+  hihan:{t:"近代批判",x:246,y:220}
+};
+const E1=[
+  ["kindai","shukaku"],["kindai","gouri"],["kindai","kojin"],
+  ["shukaku","nigen"],["nigen","taisho"],["taisho","kagaku"],["gouri","kagaku"],
+  ["kojin","kyodo","opp"],["nigen","shintai"],
+  ["kagaku","hihan"],["kojin","hihan","",[226,140]],["shintai","hihan","",[130,252]]
+];
+const ek=(a,b)=>[a,b].sort().join("-");
+
+/* 図の道具：文字・遅れて出る字・線・見出しの一言 */
+const T=(x,y,s,c="",st="")=>`<text x="${x}" y="${y}" text-anchor="middle" class="${c}" style="${st}">${s}</text>`;
+const TF=(d,x,y,s,c="",st="")=>T(x,y,s,c+" fade",`--d:${d}s;${st}`);
+const L=(d,p,col="#e9c27a",w=2,l=200)=>`<path d="${p}" stroke="${col}" stroke-width="${w}" fill="none" class="draw" style="--l:${l};--d:${d}s"/>`;
+const G=(d,s)=>`<g class="fade" style="--d:${d}s">${s}</g>`;
+const dog=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="#f0a46b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 -14 L-24 2 L-15 6 M15 -14 L24 2 L15 6 M-15 -14 Q0 -21 15 -14 V6 Q12 19 0 19 Q-12 19 -15 6 Z"/><circle cx="-6" cy="-2" r="1.6" fill="#f0a46b"/><circle cx="6" cy="-2" r="1.6" fill="#f0a46b"/><path d="M-3 7 H3 L0 10 Z M0 10 V13" fill="#f0a46b"/></g>`;
+const DK="fill:#0c1120;font-weight:700", GD="fill:#e9c27a;font-weight:700";
+
+/* 図：viewBox 0 0 320 170（②③は 0 0 320 150） */
+const F={
+intro:()=>``,
+kindai:()=>`
+ <circle cx="80" cy="80" r="34" fill="none" stroke="#5a6a94" stroke-width="1.5"/>
+ <text x="80" y="76" text-anchor="middle">神</text><text x="80" y="96" text-anchor="middle" class="sm">伝統</text>
+ <circle cx="240" cy="80" r="34" fill="none" stroke="#5a6a94" stroke-width="1.5"/>
+ <text x="240" y="76" text-anchor="middle">人間</text><text x="240" y="96" text-anchor="middle" class="sm">理性</text>
+ <circle cx="80" cy="80" r="30" fill="#e9c27a" opacity=".55" filter="url(#g2)" class="mv" style="--x:160px;--d:.5s"/>
+ <path d="M122 80 H196" stroke="#e9c27a" stroke-width="2" fill="none" class="draw" style="--l:74;--d:.5s"/>
+ <path d="M188 73 l9 7 -9 7" stroke="#e9c27a" stroke-width="2" fill="none" class="fade" style="--d:1.4s"/>
+ <text x="160" y="150" text-anchor="middle" class="sm fade" style="--d:1.6s">世界の中心が、うつる</text>`,
+shukaku:()=>`
+ <circle cx="64" cy="76" r="26" fill="#86b7e6" opacity=".9"/>
+ <text x="64" y="81" text-anchor="middle" style="fill:#0c1120;font-weight:700">私</text>
+ <text x="64" y="128" text-anchor="middle" class="sm">主体</text>
+ <path d="M160 18 V140" stroke="#e9c27a" stroke-width="1.5" stroke-dasharray="5 5" fill="none" class="fade" style="--d:.2s"/>
+ <path d="M96 76 H206" stroke="#86b7e6" stroke-width="2" fill="none" class="draw" style="--l:110;--d:.8s"/>
+ <path d="M198 69 l9 7 -9 7" stroke="#86b7e6" stroke-width="2" fill="none" class="fade" style="--d:1.6s"/>
+ <text x="128" y="66" text-anchor="middle" class="sm fade" style="--d:1s">見る</text>
+ <g class="fade" style="--d:.4s"><path d="M236 92 l14 -30 14 30z" fill="none" stroke="#c4cbe0" stroke-width="1.5"/>
+ <rect x="270" y="66" width="24" height="26" fill="none" stroke="#c4cbe0" stroke-width="1.5"/>
+ <circle cx="252" cy="44" r="9" fill="none" stroke="#c4cbe0" stroke-width="1.5"/></g>
+ <text x="262" y="128" text-anchor="middle" class="sm">客体（世界）</text>
+ <text x="160" y="160" text-anchor="middle" class="sm fade" style="--d:2s">あいだに、線が引かれる</text>`,
+nigen:()=>`
+ <path d="M160 20 V140" stroke="#e9c27a" stroke-width="1.5" fill="none" class="draw" style="--l:120;--d:1.3s"/>
+ <g class="mv" style="--x:-70px;--d:.4s"><circle cx="160" cy="80" r="36" fill="#86b7e6" opacity=".85"/>
+ <text x="160" y="86" text-anchor="middle" class="dp" style="fill:#0c1120">心</text></g>
+ <g class="mv" style="--x:70px;--d:.4s"><circle cx="160" cy="80" r="36" fill="#f0a46b" opacity=".85"/>
+ <text x="160" y="86" text-anchor="middle" class="dp" style="fill:#0c1120">身体</text></g>
+ <text x="90" y="140" text-anchor="middle" class="sm fade" style="--d:1.6s">精神</text>
+ <text x="230" y="140" text-anchor="middle" class="sm fade" style="--d:1.6s">物質</text>
+ <text x="160" y="164" text-anchor="middle" class="sm fade" style="--d:1.9s">ひとつのものが、ふたつに分かれる</text>`,
+taisho:()=>`
+ <g><rect x="146" y="92" width="10" height="44" fill="#8a6a4a"/>
+ <circle cx="151" cy="70" r="34" fill="#5f9a6e" opacity=".85"/></g>
+ <rect x="104" y="28" width="94" height="112" fill="none" stroke="#e9c27a" stroke-width="1.5" class="draw" style="--l:412;--d:.6s"/>
+ <g stroke="#e9c27a" stroke-width="1" opacity=".7" class="fade" style="--d:1.4s">
+  <path d="M104 56 H198 M104 84 H198 M104 112 H198 M127 28 V140 M151 28 V140 M175 28 V140" fill="none"/></g>
+ <g class="fade" style="--d:1.9s"><text x="214" y="50" class="sm">高さ 8.2m</text><text x="214" y="74" class="sm">材木 3.1㎥</text><text x="214" y="98" class="sm" style="fill:#e9c27a">資源 No.1024</text></g>
+ <text x="40" y="90" text-anchor="middle" class="sm dim" style="--d:1.9s">ともに<tspan x="40" dy="20">生きる相手</tspan></text>
+ <text x="160" y="164" text-anchor="middle" class="sm fade" style="--d:2.2s">自然が「測って使うもの」になる</text>`,
+gouri:()=>`
+ <path d="M30 96 H110 M134 96 H186 M210 96 H290" stroke="#e9c27a" stroke-width="3" fill="none"/>
+ <text x="160" y="88" text-anchor="middle" class="sm" style="fill:#e9c27a">理性のふるい</text>
+ <g class="mv" style="--y:66px;--d:.5s"><rect x="112" y="30" width="20" height="20" fill="#86b7e6"/></g>
+ <g class="mv" style="--y:66px;--d:.9s"><rect x="188" y="30" width="20" height="20" fill="#86b7e6"/></g>
+ <g class="mv" style="--y:30px;--d:.7s"><path d="M52 40 q8 -14 16 0 t16 0 t16 0" stroke="#f0a46b" stroke-width="3" fill="none"/></g>
+ <g class="mv" style="--y:30px;--d:1.1s"><path d="M232 40 q8 -14 16 0 t16 0 t16 0" stroke="#f0a46b" stroke-width="3" fill="none"/></g>
+ <text x="160" y="140" text-anchor="middle" class="sm fade" style="--d:1.9s">理性で説明できるものだけが 通る</text>
+ <text x="68" y="122" text-anchor="middle" class="sm fade" style="--d:2.1s">感情・信仰</text>
+ <text x="256" y="122" text-anchor="middle" class="sm fade" style="--d:2.1s">言い伝え</text>`,
+kagaku:()=>`
+ <text x="56" y="22" text-anchor="middle" class="sm">自然の対象化</text>
+ <text x="264" y="22" text-anchor="middle" class="sm">合理主義</text>
+ <path d="M56 32 C56 70 160 50 160 86" stroke="#c4cbe0" stroke-width="2" fill="none" class="draw" style="--l:150;--d:.2s"/>
+ <path d="M264 32 C264 70 160 50 160 86" stroke="#86b7e6" stroke-width="2" fill="none" class="draw" style="--l:150;--d:.2s"/>
+ <circle cx="160" cy="88" r="7" fill="#e9c27a" filter="url(#g2)" class="fade" style="--d:1.2s"/>
+ <g class="fade" style="--d:1.4s" fill="#e9c27a">
+  <rect x="110" y="128" width="16" height="16"/><rect x="134" y="118" width="16" height="26"/><rect x="158" y="104" width="16" height="40"/><rect x="182" y="96" width="16" height="48"/><rect x="206" y="80" width="16" height="64" opacity=".5"/></g>
+ <text x="160" y="164" text-anchor="middle" class="sm fade" style="--d:1.8s">ふたつの流れが合流して、力になる</text>`,
+kojin:()=>ring(true),
+kyodo:()=>ring(false),
+shintai:()=>`
+ <circle cx="104" cy="78" r="40" fill="#86b7e6" opacity=".85"/>
+ <text x="104" y="85" text-anchor="middle" class="dp" style="fill:#0c1120">心</text>
+ <circle cx="230" cy="78" r="14" fill="#f0a46b" opacity=".9" class="grow" style="--s:2.85;--d:1s"/>
+ <text x="230" y="84" text-anchor="middle" class="dp fade" style="fill:#0c1120;--d:2s">身体</text>
+ <text x="230" y="26" text-anchor="middle" class="sm dim" style="--d:.9s">心の入れ物</text>
+ <text x="104" y="144" text-anchor="middle" class="sm">考える</text>
+ <text x="230" y="144" text-anchor="middle" class="sm fade" style="--d:2.1s">感じる・ふれる</text>
+ <text x="160" y="166" text-anchor="middle" class="sm fade" style="--d:2.4s">身体も、考える土台だった</text>`,
+hihan:()=>`
+ <g class="fade" style="--d:.1s"><text x="14" y="44" class="sm">環境破壊</text></g>
+ <g class="fade" style="--d:.3s"><text x="14" y="86" class="sm">孤独</text></g>
+ <g class="fade" style="--d:.5s"><text x="14" y="128" class="sm">身体の軽視</text></g>
+ <path d="M86 40 C130 40 140 80 186 82 M60 82 H186 M100 124 C130 124 140 84 186 82" stroke="#5a6a94" stroke-width="1.5" fill="none" class="draw" style="--l:130;--d:.6s"/>
+ <circle cx="200" cy="82" r="14" fill="none" stroke="#e9c27a" stroke-width="2" class="fade" style="--d:1.3s"/>
+ <text x="200" y="88" text-anchor="middle" class="fade" style="fill:#e9c27a;font-weight:700;--d:1.3s">?</text>
+ <path d="M214 82 C290 82 300 20 230 14" stroke="#e9c27a" stroke-width="2" fill="none" class="draw" style="--l:160;--d:1.6s"/>
+ <path d="M238 7 l-9 7 9 7" stroke="#e9c27a" stroke-width="2" fill="none" class="fade" style="--d:2.4s"/>
+ <text x="196" y="18" text-anchor="end" class="dp fade" style="fill:#e9c27a;font-size:16px;--d:2.4s">近代そのもの</text>
+ <text x="160" y="164" text-anchor="middle" class="sm fade" style="--d:2.6s">問題の出どころへ、さかのぼる</text>`,
+outro:()=>``,
+/* ---- ② 言葉と私 ---- */
+introK:()=>`
+ ${T(50,22,"よくある見方","sm")}
+ <circle cx="50" cy="56" r="20" fill="#86b7e6"/>${T(50,61,"私","",DK)}
+ <path d="M74 56 H128 M192 56 H244" stroke="#5a6a94" stroke-width="2"/>
+ <rect x="130" y="38" width="62" height="36" rx="4" fill="#151c33" stroke="#5a6a94" stroke-width="1.5"/>${T(161,61,"言葉")}
+ ${T(272,61,"世界")}${T(161,92,"あとから使う道具","sm")}
+ ${G(.8,`<rect x="24" y="104" width="62" height="36" rx="4" fill="#e9c27a"/>${T(55,127,"言葉","",DK)}`)}
+ ${L(1.3,"M88 122 H140","#e9c27a",2,60)}
+ ${TF(1.9,232,127,"世界も、私も見えてくる")}`,
+gengo:()=>`
+ <g filter="url(#g2)" opacity=".6"><path d="M80 108 L120 44 L160 108Z" fill="#9aa8c7"/><circle cx="204" cy="50" r="16" fill="#e9c27a"/><path d="M160 100 Q200 84 246 104 V112 H160Z" fill="#86b7e6"/></g>
+ <g class="mv" style="--x:204px;--d:.4s"><rect x="-140" y="14" width="196" height="104" rx="4" fill="none" stroke="#e9c27a" stroke-width="2"/></g>
+ ${G(1.5,`<path d="M80 108 L120 44 L160 108Z" fill="none" stroke="#eef0f6" stroke-width="2"/><circle cx="204" cy="50" r="16" fill="none" stroke="#eef0f6" stroke-width="2"/><path d="M168 102 q10 -8 20 0 t20 0 t20 0" fill="none" stroke="#eef0f6" stroke-width="2"/>`)}
+ ${TF(1.8,120,98,"やま")}${TF(2,240,54,"つき")}${TF(2.2,232,92,"かわ")}
+ ${TF(1.5,32,70,"言葉の","","fill:#e9c27a")}${TF(1.5,32,90,"枠","","fill:#e9c27a")}
+ ${TF(2.4,160,144,"名づけると、ひとつの「もの」に見える","sm")}`,
+kigo:()=>`
+ ${T(76,18,"表すもの","sm")}${T(244,18,"表されるもの","sm")}
+ <circle cx="76" cy="48" r="19" fill="#d9705a"/>${T(76,53,"赤","","fill:#0c1120;font-weight:700")}
+ ${L(.4,"M100 48 H206","#e9c27a",2,110)}${TF(1,244,54,"止まれ","dp")}
+ ${T(76,104,"い・ぬ","dp")}
+ ${L(1.1,"M110 98 H206","#e9c27a",2,110)}${G(1.7,dog(244,96,.95))}
+ ${TF(2.1,160,144,"ふたつが組になって、はじめて記号","sm")}`,
+bunsetsu:()=>`
+ <defs><linearGradient id="gr"><stop offset="0" stop-color="#5f9a6e"/><stop offset=".5" stop-color="#d8b466"/><stop offset="1" stop-color="#f4f1e6"/></linearGradient></defs>
+ ${T(68,18,"田に生える","sm")}${T(160,18,"つぶ","sm")}${T(252,18,"炊いたもの","sm")}
+ <rect x="22" y="28" width="276" height="36" fill="url(#gr)"/>
+ ${L(.6,"M114 22 V94","#0c1120",7,80)}${L(1,"M206 22 V94","#0c1120",7,80)}
+ ${TF(1.2,68,86,"いね","","font-size:17px")}${TF(1.4,160,86,"こめ","","font-size:17px")}${TF(1.6,252,86,"めし","","font-size:17px")}
+ ${G(2,`<path d="M22 100 V106 H298 V100" fill="none" stroke="#86b7e6" stroke-width="2"/>${T(160,123,"英語では、どれも rice","","fill:#86b7e6")}`)}
+ ${TF(2.4,160,145,"切れ目の入れ方は、言語によってちがう","sm")}`,
+shii:()=>`
+ ${dog(160,66,1.25)}
+ ${L(.3,"M122 54 L88 36","#e9c27a",1.6,45)}${TF(.6,62,36,"いぬ","dp")}
+ ${L(.7,"M198 54 L232 36","#e9c27a",1.6,45)}${TF(1,258,36,"dog","dp")}
+ ${L(1.1,"M122 78 L92 94","#e9c27a",1.6,45)}${TF(1.4,56,104,"chien","dp")}${TF(1.4,56,122,"フランス語","sm")}
+ ${L(1.5,"M198 78 L232 94","#e9c27a",1.6,45)}${TF(1.8,260,104,"Hund","dp")}${TF(1.8,260,122,"ドイツ語","sm")}
+ ${TF(2.2,160,145,"「いぬ」でなければならない理由はない","sm")}`,
+kaishaku:()=>`
+ <rect x="8" y="48" width="104" height="40" rx="6" fill="#e9c27a"/>${T(60,73,"もういいよ","",DK)}
+ ${L(.4,"M112 68 C130 68 128 24 146 24","#c4cbe0",1.6,75)}${L(.9,"M112 68 H146","#c4cbe0",1.6,75)}${L(1.4,"M112 68 C130 68 128 112 146 112","#c4cbe0",1.6,75)}
+ ${[["けんかのあとなら","許した",.8,24],["何度も断られたあとなら","あきらめた",1.3,68],["かくれんぼなら","隠れ終えた",1.8,112]].map(([a,b,d,y])=>G(d,`<text x="152" y="${y-4}" class="sm">${a}</text><text x="152" y="${y+15}" style="${GD}">${b}</text>`)).join("")}
+ ${TF(2.3,160,146,"同じ言葉でも、文脈で意味が変わる","sm")}`,
+monogatari:()=>{
+ const e=[["転校",44,30,44,86],["けが",196,24,122,86],["出会い",96,46,200,86],["いま",250,48,278,86]];
+ const o=[[140,20],[60,58],[224,18],[290,26],[160,50]];
+ return o.map(p=>`<g class="dim" style="--d:1s"><circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#9aa8c7"/></g>`).join("")
+ +L(1.7,"M44 86 H278","#e9c27a",2.5,240)
+ +e.map(([t,x,y,X,Y],i)=>`<g class="mv" style="--x:${X-x}px;--y:${Y-y}px;--d:${.4+i*.15}s"><circle cx="${x}" cy="${y}" r="8" fill="#f0a46b"/></g>`+TF(1.9+i*.15,X,112,t)).join("")
+ +TF(2.6,160,144,"出来事を選び、つなぐと、筋になる","sm")},
+aide:()=>`
+ ${L(1.1,"M20 66 H300","#e9c27a",2.5,280)}
+ <circle cx="62" cy="66" r="15" fill="#86b7e6"/><circle cx="156" cy="66" r="22" fill="#86b7e6"/><circle cx="256" cy="66" r="28" fill="#3f5d80"/>
+ ${T(62,112,"5歳","sm")}${T(156,112,"いま","sm")}${T(256,112,"これから","sm")}
+ ${T(62,71,"私","",DK)}${T(156,71,"私","",DK)}${T(256,71,"私","","font-weight:700")}
+ ${TF(1.7,62,28,"体も","sm")}${TF(1.9,156,28,"考えも","sm")}${TF(2.1,256,28,"変わる、でも","sm")}
+ ${TF(2.4,160,144,"変わっても「同じ私」だと言える手がかり","sm")}`,
+tasha:()=>`
+ <circle cx="52" cy="66" r="24" fill="#86b7e6"/>${T(52,71,"私","",DK)}
+ <path d="M80 66 H112" stroke="#86b7e6" stroke-width="2"/>
+ <rect x="116" y="28" width="84" height="76" rx="4" fill="none" stroke="#9aa8c7" stroke-width="1.5" stroke-dasharray="5 4"/>
+ ${T(158,20,"わかったつもり","sm")}
+ <g class="mv" style="--x:100px;--d:1s"><circle cx="158" cy="66" r="28" fill="#f0a46b"/>${T(158,71,"他者","",DK)}</g>
+ ${TF(2,158,71,"？","dp","fill:#e9c27a")}
+ ${TF(2.2,160,144,"私の思う枠には、おさまりきらない","sm")}`,
+sotai:()=>{
+ const ruler=(x,y,w,n,c)=>`<rect x="${x}" y="${y}" width="${w}" height="16" fill="none" stroke="${c}" stroke-width="1.5"/>`+[...Array(n-1)].map((_,i)=>`<path d="M${x+w/n*(i+1)} ${y} v8" stroke="${c}" stroke-width="1.5"/>`).join("");
+ return `<g class="dim" style="--d:.9s">${ruler(24,24,272,16,"#c4cbe0")}</g>${T(160,17,"たった一つのものさし？","sm")}`
+ +[[24,"文化 A",4,"#86b7e6"],[122,"文化 B",7,"#f0a46b"],[220,"文化 C",5,"#e9c27a"]].map(([x,t,n,c],i)=>`${T(x+38,70,t)}`+G(1.3+i*.35,ruler(x,84,76,n,c))).join("")
+ +TF(2.4,160,124,"それぞれに、それぞれのものさし")
+ +TF(2.6,160,146,"外の基準だけで、優劣を決めない","sm")},
+tayo:()=>`
+ ${T(78,18,"同じにそろえる","sm")}${T(242,18,"ちがうまま結ぶ","sm")}
+ <path d="M160 8 V122" stroke="#3a4769" stroke-width="1.5"/>
+ ${[42,78,114].map(x=>[46,76,106].map(y=>`<circle cx="${x}" cy="${y}" r="9" fill="#9aa8c7"/>`).join("")).join("")}
+ ${L(1.2,"M200 46 L246 42 L288 62 L276 104 L228 108 L200 46 M246 42 L228 108 M200 46 L276 104","#c4cbe0",1.4,420)}
+ ${G(.3,'<circle cx="200" cy="46" r="11" fill="#86b7e6"/>')}${G(.5,'<rect x="236" y="32" width="20" height="20" fill="#f0a46b"/>')}${G(.7,'<path d="M288 49 l13 23 h-26z" fill="#e9c27a"/>')}${G(.9,'<path d="M276 91 l13 13 -13 13 -13 -13z" fill="#eef0f6"/>')}${G(1.1,'<circle cx="228" cy="108" r="9" fill="#151c33" stroke="#f0a46b" stroke-width="4"/>')}
+ ${TF(2.2,160,144,"ちがいを消さずに、ともにいる","sm")}`,
+/* ---- ③ 伝統と現代社会 ---- */
+introD:()=>`
+ ${T(52,20,"近代より前","sm")}${T(160,20,"近代","sm")}${T(268,20,"いま","sm")}
+ ${[[36,54],[68,54],[36,86],[68,86]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="#f0a46b"/>`).join("")}<path d="M36 54 H68 V86 H36Z" stroke="#f0a46b" stroke-width="1.5" fill="none"/>
+ ${T(52,116,"家・村","sm")}
+ ${[[142,48],[180,58],[138,88],[176,94]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="#86b7e6"/>`).join("")}${T(160,116,"個人","sm")}
+ ${G(1.7,`<path d="M250 54 H286 V86 H250Z" stroke="#e9c27a" stroke-width="2" stroke-dasharray="4 4" fill="none"/>${T(268,77,"？","dp","fill:#e9c27a")}`)}
+ ${G(1,[[250,54],[286,54],[250,86],[286,86]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="#86b7e6"/>`).join(""))}
+ ${TF(1.9,268,116,"国？市場？","sm","fill:#e9c27a")}
+ ${TF(2.2,160,144,"ばらばらの個人を、次に結ぶのは何か","sm")}`,
+dento:()=>{
+ const p=[[30,40],[52,84],[74,54],[92,98],[106,34],[128,76],[146,48],[62,112],[150,104],[20,72]],s=[2,5,7];
+ return G(.8,`<path d="M262 70 L10 16 V126 Z" fill="#e9c27a" opacity=".13"/>`)
+ +p.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#5a6a94"/>`+(s.includes(i)?G(1.4+i*.1,`<circle cx="${q[0]}" cy="${q[1]}" r="8" fill="#e9c27a"/>`):"")).join("")
+ +s.map((i,k)=>L(1.8+k*.15,`M${p[i][0]+9} ${p[i][1]} L240 70`,"#e9c27a",1.5,190)).join("")
+ +`<circle cx="262" cy="70" r="22" fill="#86b7e6"/>${T(262,75,"いま","",DK)}`
+ +T(86,16,"過去のたくさんのこと","sm")+TF(2.2,262,114,"「これが伝統」","","fill:#e9c27a")
+ +TF(2.5,160,144,"いまの側から、選ばれ、整えられる","sm")},
+koten:()=>{
+ const a=[["書く",40],["写す",120],["注をつける",200],["教室で読む",280]];
+ return L(.3,"M40 92 H280","#5a6a94",2,240)
+ +a.map(([t,x],i)=>G(.3+i*.5,`${[...Array(i+1)].map((_,k)=>`<path d="M${x-18} ${76-k*13} q9 -6 18 0 q9 -6 18 0 v-9 q-9 -6 -18 0 q-9 -6 -18 0z" fill="${k===i?"#e9c27a":"#5a6a94"}" stroke="#0c1120" stroke-width="1"/>`).join("")}<circle cx="${x}" cy="92" r="6" fill="${i===3?"#86b7e6":"#f0a46b"}"/>${T(x,117,t)}`)).join("")
+ +TF(2.4,160,144,"読まれるたびに、読み方が積み重なる","sm")},
+mujo:()=>{
+ const r=[["花",76,24,"#f0a46b"],["人",150,58,"#86b7e6"],["都",222,92,"#c4cbe0"]];
+ return r.map(([t,w,y,c],i)=>T(26,y+6,t,"dp")+`<path d="M50 ${y} H300" stroke="#3a4769" stroke-width="1.5" stroke-dasharray="2 4"/><g style="transform-origin:50px 0"><path d="M50 ${y} Q${50+w/2} ${y-26} ${50+w} ${y} Q${50+w/2} ${y+26} 50 ${y}Z" fill="${c}" opacity=".85" class="sx" style="--d:${.2+i*.4}s"/></g>`+G(1.4+i*.4,`<circle cx="${50+w}" cy="${y}" r="4" fill="#e9c27a"/>`)).join("")
+ +T(66,122,"生まれる","sm")+T(272,122,"時の流れ →","sm")+TF(2.2,170,122,"さかり","sm")
+ +TF(2.6,160,146,"長さはちがっても、いつまでも続かない","sm")},
+biishiki:()=>`
+ <circle cx="86" cy="62" r="28" fill="#f3e6bf"/>${T(86,120,"欠けのない満月","sm")}
+ <circle cx="234" cy="62" r="28" fill="#f3e6bf"/>
+ <path d="M196 72 q8 -14 22 -8 q10 -14 26 -4 q16 -6 24 8 q10 8 -4 12 h-62 q-14 -2 -6 -8z" fill="#3a4769"/>${T(234,120,"雲にかくれる月","sm")}
+ <g class="mv" style="--x:148px;--d:1s"><circle cx="86" cy="62" r="42" fill="none" stroke="#e9c27a" stroke-width="2.5"/></g>
+ ${TF(2,160,67,"→","","fill:#e9c27a")}
+ ${TF(2.2,160,144,"どちらに心が動くか。それを決める物差し","sm")}`,
+nasho:()=>{
+ const p=[[104,44],[136,34],[172,46],[206,38],[92,78],[124,74],[158,80],[194,72],[226,74],[112,104],[150,108],[190,102]];
+ return p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="#9aa8c7"/>`).join("")
+ +[[34,44],[24,84],[48,104],[284,40],[298,80],[276,106]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="none" stroke="#9aa8c7" stroke-width="2"/>`).join("")
+ +L(.5,"M72 68 Q70 18 136 17 T242 40 Q262 90 214 118 T96 120 Q70 104 72 68Z","#e9c27a",2.5,520)
+ +G(1.5,p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="#e9c27a"/>`).join(""))
+ +TF(1.8,34,22,"外","sm")+TF(1.8,284,20,"外","sm")
+ +TF(2.2,160,147,"会ったことがなくても「同じ国民」","sm")},
+global:()=>`
+ ${[[60,"A"],[160,"B"],[260,"C"]].map(([x,t],i)=>`<rect x="${x-40}" y="26" width="80" height="78" rx="4" fill="#151c33" stroke="#5a6a94" stroke-width="2"/><rect x="${x-40}" y="26" width="80" height="78" rx="4" fill="none" stroke="#0c1120" stroke-width="3" stroke-dasharray="5 6" class="fade" style="--d:.6s"/>${T(x,20,t+"国","sm")}`).join("")}
+ ${[["人",44,42,.6],["物",38,66,.9],["金",50,90,1.2]].map(([t,x,y,d],i)=>`<g class="mv" style="--x:${[210,112,196][i]}px;--d:${d}s"><circle cx="${x}" cy="${y}" r="11" fill="${["#f0a46b","#86b7e6","#e9c27a"][i]}"/>${T(x,y+5,t,"",DK)}</g>`).join("")}
+ ${L(2,"M72 42 H238","#f0a46b",1.5,170)}${L(2.1,"M66 66 H134","#86b7e6",1.5,170)}${L(2.2,"M78 90 H230","#e9c27a",1.5,170)}
+ ${TF(2.4,160,128,"どこの店にも、同じ商品")}
+ ${TF(2.6,160,147,"境目が薄くなり、つながり、似ていく","sm")}`,
+shohi:()=>{
+ const cup=(x)=>`<path d="M${x-20} 34 h40 l-5 48 h-30z" fill="none" stroke="#eef0f6" stroke-width="2"/><path d="M${x+18} 44 q16 2 12 16 q-3 9 -15 9" fill="none" stroke="#eef0f6" stroke-width="2"/>`;
+ return cup(76)+cup(236)
+ +`<g class="mv" style="--y:44px;--d:.6s"><path d="M236 4 l3.5 7.5 8 1 -6 5.6 1.6 8 -7.1 -4 -7.1 4 1.6 -8 -6 -5.6 8 -1z" fill="#e9c27a"/></g>`
+ +T(76,106,"飲める")+T(236,106,"飲める")
+ +TF(1.6,236,126,"＋ あこがれ・らしさ","",GD)+TF(1.6,76,126,"それだけ","sm")
+ +T(156,64,"⇄","sm")
+ +TF(2.2,160,147,"使い道は同じ。買っているのは「ちがい」","sm")},
+joho:()=>`
+ ${["手紙","写真","音楽"].map((t,i)=>`<rect x="10" y="${12+i*38}" width="52" height="28" rx="4" fill="none" stroke="#f0a46b" stroke-width="1.5"/>${T(36,31+i*38,t)}`).join("")}
+ ${L(.4,"M64 26 C90 26 92 64 112 64 M64 64 H112 M64 102 C90 102 92 64 112 64","#f0a46b",1.6,190)}
+ ${G(1.1,`<rect x="114" y="44" width="84" height="40" rx="4" fill="#e9c27a"/>${T(156,69,"01101001","",DK)}`)}
+ ${L(1.5,[14,39,64,89,114].map(y=>`M200 64 L272 ${y}`).join(" "),"#86b7e6",1.6,90)}
+ ${[14,39,64,89,114].map((y,i)=>G(2+i*.08,`<rect x="274" y="${y-8}" width="12" height="17" rx="2" fill="#86b7e6"/>`)).join("")}
+ ${TF(1.3,156,104,"同じデータ","sm")}
+ ${TF(2.5,160,146,"形を問わず、一瞬で、いくらでも広がる","sm")}`,
+media:()=>`
+ ${T(64,18,"出来事","sm")}${T(250,18,"受け手に見えるもの","sm")}
+ <circle cx="28" cy="50" r="10" fill="#86b7e6"/><rect x="50" y="38" width="20" height="20" fill="#f0a46b"/><path d="M98 38 l12 22 h-24z" fill="#e9c27a"/><rect x="18" y="84" width="20" height="20" fill="#f0a46b"/><circle cx="62" cy="92" r="10" fill="#86b7e6"/><path d="M98 82 l12 22 h-24z" fill="#9aa8c7"/>
+ <rect x="42" y="30" width="74" height="38" rx="3" fill="none" stroke="#eef0f6" stroke-width="2.5" class="fade" style="--d:.6s"/>
+ ${L(1.1,"M118 49 C150 49 160 68 196 68","#eef0f6",2,100)}${TF(1.2,160,42,"切り取る")}
+ ${G(1.7,`<rect x="200" y="36" width="112" height="66" rx="4" fill="#151c33" stroke="#eef0f6" stroke-width="2.5"/><rect x="216" y="54" width="30" height="30" fill="#f0a46b"/><path d="M280 52 l18 33 h-36z" fill="#e9c27a"/>`)}
+ ${TF(2.2,64,124,"枠の外もある","sm")}
+ ${TF(2.5,160,146,"伝えることは、選ぶことでもある","sm")}`,
+kokyo:()=>{
+ const pt=a=>[110+44*Math.cos(a*Math.PI/180),66+44*Math.sin(a*Math.PI/180)],c=["#86b7e6","#f0a46b","#e9c27a","#eef0f6","#9aa8c7"];
+ return `<path d="M${pt(35)} A44 44 0 1 1 ${pt(-35)}" fill="none" stroke="#c4cbe0" stroke-width="2"/>`
+ +[75,130,180,230,285].map((a,i)=>{const p=pt(a);return `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="${c[i]}"/>`}).join("")
+ +T(110,62,"みんなの")+T(110,80,"問題")
+ +`<g class="mv" style="--x:-88px;--d:.8s"><path d="M242 55 l10 11 -10 11 -10 -11z" fill="#f0a46b"/></g>`
+ +TF(1.8,250,60,"輪は閉じていない","","fill:#e9c27a")+TF(2,250,82,"あとからでも入れる","sm")
+ +TF(2.4,160,144,"ちがう人どうしが、共通の問題を話す","sm")}
+};
+function ring(leave){
+  const pts=[...Array(6)].map((_,i)=>{const a=i/6*Math.PI*2-Math.PI/2;return[160+52*Math.cos(a),82+52*Math.sin(a)]});
+  let s="";
+  for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){
+    const lift=leave&&(i===1||j===1);
+    const fadeOut=!leave&&((i+j)%3===0);
+    const line=`<path d="M${pts[i]} L${pts[j]}" stroke="#f0a46b" stroke-width="1.4" opacity=".75" fill="none" class="${leave?(lift?"dim":""):"draw"}" style="--l:110;--d:${leave?(lift?".6s":"0s"):(i*.12)+"s"}"/>`;
+    s+=fadeOut?`<g class="dim" style="--d:1.9s">${line}</g>`:line;
+  }
+  pts.forEach((p,i)=>{
+    const me=leave&&i===1;
+    s+=`<g class="${me?"mv":""}" style="--x:84px;--y:-6px;--d:.5s"><circle cx="${p[0]}" cy="${p[1]}" r="${me?11:9}" fill="${me?"#86b7e6":"#f0a46b"}"/></g>`;
+  });
+  s+= leave
+   ? `<text x="290" y="16" text-anchor="middle" class="sm fade" style="--d:1.6s;fill:#86b7e6">私</text><text x="160" y="160" text-anchor="middle" class="sm fade" style="--d:1.9s">つながりから離れて、自由に。そして、ひとりに</text>`
+   : `<text x="160" y="87" text-anchor="middle" class="sm fade" style="--d:.9s;paint-order:stroke;stroke:#0c1120;stroke-width:7px;stroke-linejoin:round;fill:#eef0f6">家・村・地域</text><text x="160" y="160" text-anchor="middle" class="sm fade" style="--d:2.2s">近代化とともに、糸が切れていく</text>`;
+  return s;
+}
+
+const S1=[
+ {id:"intro",eyebrow:"はじめに",term:"評論語は、<br>暗記より関係。",lede:"この10語は、ばらばらではありません。ぜんぶ「近代」から枝分かれしています。",hi:[],crumbs:[]},
+ {id:"kindai",eyebrow:"起点",lede:"神や伝統ではなく、人間の理性を世界の中心に置いた時代（おおよそ17世紀から）。",ex:"近代とは、人間がみずからを世界の中心に据えた時代である。",hi:[],crumbs:["kindai"]},
+ {id:"shukaku",eyebrow:"対になる語",lede:"見る「私」（主体）と、見られる「世界」（客体）を、はっきり分ける考え方。",ex:"近代的な主体は、世界をみずからの外にある客体として眺める。",hi:[["kindai","shukaku"]],crumbs:["kindai","shukaku"]},
+ {id:"nigen",eyebrow:"考え方",lede:"物事を二つの原理でとらえる。近代では、心と身体を分けたデカルトの心身二元論が代表。",ex:"心身二元論のもとで、身体は精神があやつる機械とみなされた。",hi:[["kindai","shukaku"],["shukaku","nigen"]],crumbs:["kindai","shukaku","nigen"]},
+ {id:"taisho",eyebrow:"そこから生まれたもの",lede:"自然を、ともに生きる相手ではなく、調べて使う「もの」として見ること。",ex:"自然は畏れの対象から、利用すべき資源へと変わった。",hi:[["kindai","shukaku"],["shukaku","nigen"],["nigen","taisho"]],crumbs:["kindai","shukaku","nigen","taisho"]},
+ {id:"gouri",eyebrow:"考え方",lede:"理性で筋道を立てて説明できるものを、正しいとする立場。",ex:"合理性で割り切れないものは、迷信として退けられていった。",hi:[["kindai","gouri"]],crumbs:["kindai","gouri"]},
+ {id:"kagaku",eyebrow:"そこから生まれたもの",lede:"対象として切り出した自然を、測り、計算し、つくり変える力。",ex:"科学技術は豊かさをもたらす一方で、自然を壊してもきた。",hi:[["kindai","gouri"],["gouri","kagaku"],["taisho","kagaku"]],crumbs:["kindai","gouri","kagaku","<","taisho"]},
+ {id:"kojin",eyebrow:"対になる語",lede:"家や村から切り離され、自分で選び、自分で責任を負う「私」。",ex:"近代的な個人は自由を手にしたが、同時に孤独を背負った。",hi:[["kindai","kojin"]],crumbs:["kindai","kojin"]},
+ {id:"kyodo",eyebrow:"失われたもの",lede:"近代以前の、家・村・地域のつながり。個人の自由と引きかえに弱まった。",ex:"共同体の解体は、人と人との結びつきを希薄にした。",hi:[["kindai","kojin"],["kojin","kyodo"]],crumbs:["kindai","kojin","~","kyodo"]},
+ {id:"shintai",eyebrow:"見直されるもの",lede:"二元論で「心の入れ物」とされた身体。いま、考える土台として見直されている。",ex:"私たちは身体を通してしか、世界とかかわることができない。",hi:[["kindai","shukaku"],["shukaku","nigen"],["nigen","shintai"]],crumbs:["kindai","shukaku","nigen","shintai"]},
+ {id:"hihan",eyebrow:"評論の多くはここに立つ",lede:"近代が生んだ問題（環境破壊・孤独・身体の軽視）から、近代の前提そのものを問い直す。",ex:"近代の行き詰まりを前に、私たちはその前提を問い直さなければならない。",hi:[["kagaku","hihan"],["kojin","hihan"],["shintai","hihan"]],crumbs:["kagaku","・","kojin","・","shintai",">","hihan"]},
+ {id:"outro",eyebrow:"まとめ",term:"評論を読むときは、<br>網のどこの話か。",lede:"そして、対になる語のどちら側に筆者が立っているか。",hi:"all",crumbs:[]}
+];
+
+/* ② 言葉と私：言葉が世界を区切る → 区切り方は一つではない → 「私」も見方も、他者とのあいだで決まる */
+const N2={
+  gengo:{t:"言語",x:166,y:26,p:"t"},
+  kigo:{t:"記号",x:262,y:58,p:"r"},
+  bunsetsu:{t:"分節",x:72,y:58,p:"l"},
+  shii:{t:"恣意性",x:158,y:94,p:"r",dy:6},
+  kaishaku:{t:"解釈",x:294,y:104,p:"r"},
+  monogatari:{t:"物語",x:280,y:150,p:"r"},
+  aide:{t:"アイデンティティ",x:256,y:196,p:"b",dx:6},
+  tasha:{t:"他者",x:164,y:196,p:"b"},
+  sotai:{t:"相対主義",x:70,y:144,p:"l"},
+  tayo:{t:"多様性",x:82,y:196,p:"b"}
+};
+const E2=[["gengo","kigo"],["gengo","bunsetsu"],["kigo","shii"],["bunsetsu","shii"],["kigo","kaishaku"],["kaishaku","monogatari"],
+  ["monogatari","aide"],["aide","tasha","opp"],["shii","sotai"],["sotai","tayo"],["tasha","tayo"]];
+const S2=[
+ {id:"intro",fig:"introK",eyebrow:"はじめに",term:"言葉が先か、<br>「私」が先か。",lede:"近代は、確かな「私」（主体）から世界を考えた。この網は、言葉のほうから「私」と世界を見直す。",hi:[],crumbs:[]},
+ {id:"gengo",eyebrow:"起点",lede:"考えを伝える道具。それだけでなく、世界のとらえ方を形づくる枠組みとしても論じられる。",link:"ここから「記号」と「分節」に分かれる。",ex:"私たちは言語を使うだけではない。言語を通して世界に出会ってもいる。",hi:[],crumbs:["gengo"]},
+ {id:"kigo",eyebrow:"言語のしくみ",lede:"音や形などの「表すもの」と、意味などの「表されるもの」が結びついたもの。",link:"言語は、いちばん身近な記号の集まり。",ex:"制服もまた、着る人の立場を周囲に告げる一つの記号である。",hi:[["gengo","kigo"]],crumbs:["gengo","kigo"]},
+ {id:"bunsetsu",eyebrow:"言語のはたらき",lede:"切れ目のないものに切れ目を入れ、まとまりに分けること。言語は世界を分節する、といわれる。",link:"言語のはたらきの一つが、区切ること。",ex:"世界に初めから境目はない。言葉がそれを分節するのだ。",hi:[["gengo","bunsetsu"]],crumbs:["gengo","bunsetsu"]},
+ {id:"shii",eyebrow:"ふたつに共通する性質",lede:"そうでなければならない理由がないこと。言語論では、音と意味の結びつきをいう。個人が勝手に変えてよい、という意味ではない。",link:"記号の結びつきにも、分節の切れ目にも、必然性はない。",ex:"語と意味の関係は恣意的だが、私たちはそれを自然なものと感じている。",hi:[["kigo","shii"],["bunsetsu","shii"]],crumbs:["kigo","・","bunsetsu",">","shii"]},
+ {id:"kaishaku",eyebrow:"記号を受けとる側",lede:"言葉や出来事の意味を、文脈の中で読みとること。読む人の立場も、そこにかかわる。",link:"記号があれば、それを読みとる人がいる。",ex:"事実はそれだけで語り出すのではなく、解釈されて初めて意味をもつ。",hi:[["gengo","kigo"],["kigo","kaishaku"]],crumbs:["gengo","kigo","kaishaku"]},
+ {id:"monogatari",eyebrow:"解釈をつなぐ",lede:"出来事を選び、「だから」「それで」と筋をつけてまとめたもの。作り話だけを指すのではない。",link:"一つ一つの解釈をつなぐと、物語になる。",ex:"歴史もまた、数ある出来事を選んで結んだ物語という面をもつ。",hi:[["kigo","kaishaku"],["kaishaku","monogatari"]],crumbs:["kigo","kaishaku","monogatari"]},
+ {id:"aide",eyebrow:"物語から生まれる「私」",lede:"自分は何者か、という問いへの答え。変わっても同じ自分だと感じられること。自己同一性。",link:"自分の過去を物語ることが、「私」を支える。",ex:"人は自らの過去を語り直しながら、アイデンティティを編み上げていく。",hi:[["kaishaku","monogatari"],["monogatari","aide"]],crumbs:["kaishaku","monogatari","aide"]},
+ {id:"tasha",eyebrow:"対になる語",lede:"自分とは異なる存在。評論では、理解しきれない相手という意味をこめることが多い。",link:"他者とのちがいや、他者に認められることを通して、「私」がはっきりする。",ex:"他者とは、私の理解をつねにこえ出ていく存在である。",hi:[["monogatari","aide"],["aide","tasha"]],crumbs:["aide","~","tasha"]},
+ {id:"sotai",eyebrow:"ものの見方へ",lede:"正しさや価値は、文化や立場によって異なるとする考え。行きすぎると何も批判できなくなる、という指摘もある。",link:"区切り方に必然性がないなら、自分の見方も絶対ではない、と考えが進む。",ex:"相対主義は独善を戒めるが、対話をあきらめる口実にもなりうる。",hi:[["bunsetsu","shii"],["shii","sotai"]],crumbs:["bunsetsu","shii","sotai"]},
+ {id:"tayo",eyebrow:"ふたつの道が出会う所",lede:"さまざまにちがうものが、ともにあること。ちがいをただ並べるのでなく、どう認め合うかが問われる。",link:"見方は一つではない。そして、わかりきれない他者がいる。",ex:"多様性の尊重とは、ちがいに無関心でいることではない。",hi:[["shii","sotai"],["sotai","tayo"],["tasha","tayo"]],crumbs:["sotai","・","tasha",">","tayo"]},
+ {id:"outro",eyebrow:"まとめ",term:"「私」は、言葉と<br>他者のあいだに。",lede:"筆者は、何を「当たり前ではない」と言おうとしているか。",hi:"all",crumbs:[],pairs:[["必然","恣意"],["普遍","相対"],["私","他者"],["画一","多様"]]}
+];
+/* ③ 伝統と現代社会：過去が「伝統」として選び直され、国をまとめる → 国境を越える力 → ばらばらの個人は何で結びつくか */
+const N3={
+  dento:{t:"伝統",x:50,y:28,p:"t"},
+  koten:{t:"古典",x:134,y:28,p:"t"},
+  mujo:{t:"無常",x:218,y:28,p:"t"},
+  biishiki:{t:"美意識",x:292,y:58,p:"b"},
+  nasho:{t:"ナショナリズム",x:152,y:80,p:"l",dy:6},
+  global:{t:"グローバル化",x:190,y:128,p:"r",dy:-7},
+  shohi:{t:"消費社会",x:286,y:164,p:"b",dx:12,dy:1},
+  joho:{t:"情報化",x:66,y:142,p:"l"},
+  media:{t:"メディア",x:104,y:194,p:"b"},
+  kokyo:{t:"公共性",x:204,y:200,p:"b"}
+};
+const E3=[["dento","koten"],["koten","mujo"],["mujo","biishiki"],["dento","nasho"],["biishiki","nasho"],["nasho","global","opp"],
+  ["global","shohi"],["joho","global"],["joho","media"],["media","shohi"],["media","kokyo"],["shohi","kokyo","opp"]];
+const S3=[
+ {id:"intro",fig:"introD",eyebrow:"はじめに",term:"共同体のあと、<br>何が人を結ぶのか。",lede:"近代は、人を家や村から切り離した。この網は、過去の選び直しから、いまの社会までをたどる。",hi:[],crumbs:[]},
+ {id:"dento",eyebrow:"起点",lede:"昔から受け継がれてきた、とされるもの。近代になって選び直され、形を整えられたものもある。",link:"変わりゆく近代の中で、「伝統」は意識されるようになった。",ex:"伝統とは過去の遺物ではなく、現在が過去に投げかけるまなざしである。",hi:[],crumbs:["dento"]},
+ {id:"koten",eyebrow:"伝統を伝えるもの",lede:"時代をこえて読み継がれ、手本とされてきた作品。読む人がいて、初めて古典であり続ける。",link:"古典は、伝統を言葉のかたちで伝える。",ex:"古典を読むとは、遠い時代の声に、いまの問いをもって耳を澄ますことだ。",hi:[["dento","koten"]],crumbs:["dento","koten"]},
+ {id:"mujo",eyebrow:"古典に流れる考え",lede:"すべては移り変わり、同じままではいない、という仏教の考え。悲しい気分だけを指す語ではない。",link:"とくに中世の古典に、くり返し現れる。",ex:"無常を知ることは、あきらめではなく、いまを生きる覚悟にもなる。",hi:[["dento","koten"],["koten","mujo"]],crumbs:["dento","koten","mujo"]},
+ {id:"biishiki",eyebrow:"考えから感じ方へ",lede:"何を美しいと感じるかの物差し。個人の好みだけでなく、時代や文化の中で育つ。",link:"移ろうからこそ美しい、という感じ方が、古典の中で育った。",ex:"散りぎわの花に心を寄せる美意識は、移ろいを受けとめる知恵でもあった。",hi:[["koten","mujo"],["mujo","biishiki"]],crumbs:["koten","mujo","biishiki"]},
+ {id:"nasho",eyebrow:"過去が国をまとめる",lede:"人々を同じ「国民」と考え、そのまとまりを重んじる思想や運動。独立の力にも、排除の力にもなってきた。",link:"伝統や美意識は、「わが国らしさ」のよりどころとされることがある。",ex:"ナショナリズムは見知らぬ人々を結びつけ、同時に「外」を作り出す。",hi:[["dento","nasho"],["biishiki","nasho"]],crumbs:["dento","・","biishiki",">","nasho"]},
+ {id:"global",eyebrow:"対になる動き",lede:"人・物・お金・情報が国境をこえて行き交い、世界の結びつきが強まること。",link:"国でまとまる力と、国境をこえる力。反発し、強め合うこともある。",ex:"グローバル化は世界を均質にしつつ、地域の固有さを際立たせもした。",hi:[["nasho","global"]],crumbs:["nasho","~","global"]},
+ {id:"shohi",eyebrow:"世界に広がったもの",lede:"生活に必要だからというだけでなく、イメージや他人とのちがいを求めて物を買う社会。",link:"市場が国境をこえ、消費社会も世界に広がった。",ex:"消費社会では、人は物を買いながら、自分らしさを買おうとしている。",hi:[["nasho","global"],["global","shohi"]],crumbs:["global","shohi"]},
+ {id:"joho",eyebrow:"動きを速めたもの",lede:"情報の技術が行きわたり、情報のやりとりが社会を動かす大きな力になること。",link:"情報は国境をすばやくこえ、グローバル化を速めた。",ex:"情報化は知る機会を広げたが、考える時間をも奪いつつある。",hi:[["joho","global"]],crumbs:["joho","global"]},
+ {id:"media",eyebrow:"情報の通り道",lede:"新聞・テレビ・ネットなど、情報のなかだちをするもの。伝えながら、ものの見え方も形づくる。",link:"情報化がメディアを変え、メディアの広告は消費を誘う。",ex:"メディアは現実を映す鏡である以上に、現実を切り取る窓枠である。",hi:[["joho","media"],["media","shohi"]],crumbs:["joho","media","shohi"]},
+ {id:"kokyo",eyebrow:"これからの結びつき",lede:"みんなにかかわり、だれにでも開かれていること。国や役所の仕事だけを指すのではない。",link:"メディアは話し合いの場を支える。「私の買い物」だけでは、その場は生まれにくい。",ex:"公共性とは、異なる人々が共通の問題に向き合う場をひらくことである。",hi:[["media","kokyo"],["shohi","kokyo"]],crumbs:["media","kokyo","~","shohi"]},
+ {id:"outro",eyebrow:"まとめ",term:"何が人を結び、<br>だれを外に置くか。",lede:"筆者は、いまの社会のどんな結びつきを、よいもの、あやういものと見ているか。",hi:"all",crumbs:[],pairs:[["過去","現在"],["国民","世界"],["必要","ちがい"],["私の好み","みんなの問題"]]}
+];
+const NETS=[
+ {key:"kindai",no:"①",t:"近代",N:N1,E:E1,S:S1,vb:"0 0 340 250",fh:170,sec:3.5},
+ {key:"kotoba",no:"②",t:"言葉と私",N:N2,E:E2,S:S2,vb:"0 0 340 226",fh:150,sec:9},
+ {key:"dento",no:"③",t:"伝統と現代社会",N:N3,E:E3,S:S3,vb:"0 0 340 228",fh:150,sec:9}
+];
+
+const $=id=>document.getElementById(id);
+const net=$("net");
+// 図用のぼかし
+net.querySelector("defs").insertAdjacentHTML("beforeend",'<filter id="g2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>');
+const svgEl=n=>document.createElementNS("http://www.w3.org/2000/svg",n);
+let W=null,edgeEls={},nodeEls={},cur=0,timer=null;
+
+/* 網を描く。字は線の通らない側（p: 上t 下b 左l 右r）に置く */
+function drawNet(w){
+  W=w;edgeEls={};nodeEls={};$("edges").innerHTML="";$("nodes").innerHTML="";
+  net.setAttribute("viewBox",w.vb);
+  w.E.forEach(([a,b,type,c])=>{
+    const A=w.N[a],B=w.N[b],p=svgEl("path");
+    p.setAttribute("d",c?`M${A.x} ${A.y} Q${c[0]} ${c[1]} ${B.x} ${B.y}`:`M${A.x} ${A.y} L${B.x} ${B.y}`);
+    p.setAttribute("class","e"+(type==="opp"?" opp":""));
+    $("edges").appendChild(p);edgeEls[ek(a,b)]=p;
+  });
+  Object.entries(w.N).forEach(([k,v])=>{
+    const p=v.p||"b",len=v.t.length*14,side=p==="l"||p==="r";
+    const tx=v.x+(p==="l"?-11:p==="r"?11:0)+(v.dx||0),ty=v.y+(side?5:p==="t"?-11:21)+(v.dy||0);
+    const x0=p==="l"?tx-len:p==="r"?tx:tx-len/2;
+    const l=Math.min(x0,v.x-8),r=Math.max(x0+len,v.x+8),hw=Math.max(r-l,46),cx=(l+r)/2;
+    const cy=side?v.y:(p==="t"?v.y-6:v.y+9);
+    const g=svgEl("g");
+    g.setAttribute("class","n");g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-label",v.t+"へ");
+    g.innerHTML=`<rect class="hit" x="${cx-hw/2}" y="${cy-22}" width="${hw}" height="44"/><circle cx="${v.x}" cy="${v.y}" r="6"/><text x="${tx}" y="${ty}" style="text-anchor:${p==="l"?"end":p==="r"?"start":"middle"}">${v.t}</text>`;
+    const go=e=>{e.stopPropagation();stopAuto();show(w.S.findIndex(s=>s.id===k))};
+    g.addEventListener("click",go);
+    g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(e)}});
+    $("nodes").appendChild(g);nodeEls[k]=g;
+  });
+}
+const mark=h=>{try{history.replaceState(null,"",h||location.pathname+location.search)}catch(e){}};
+
+const parts=v=>["net","scene","nav","hint","count","menu"].forEach(i=>$(i).style.display=v);
+
+/* 入口：3枚の網のつながり */
+function gate(){
+  stopAuto();W=null;mark("");
+  parts("none");
+  $("title").textContent="評論キーワードの網";
+  $("gate").hidden=false;
+  $("gate").innerHTML=`
+    <h2>30の語を、3枚の網で。</h2>
+    <p class="lede">まず①。②と③は、①の語から伸びている。</p>
+    <button class="card" type="button" data-n="0"><strong>① 近代</strong>人間の理性を中心に置いた時代は、何を生み、何を失ったか。<small>主体・個人・共同体・科学技術 など10語</small></button>
+    <svg viewBox="0 0 343 112" role="img" aria-label="①の主体は②の言葉と私へ、①の共同体は③の伝統と現代社会へつながる">
+      ${L(.2,"M83 0 V14","#e9c27a",2,14)}${L(.2,"M260 0 V14","#e9c27a",2,14)}
+      <text x="83" y="32" class="k">「主体」から</text><text x="83" y="54">確かな「私」は、</text><text x="83" y="74">言葉より先にある？</text>
+      <text x="260" y="32" class="k">「共同体」から</text><text x="260" y="54">弱まったあと、</text><text x="260" y="74">何が人を結ぶ？</text>
+      ${L(.8,"M83 84 V109 M76 102 L83 110 L90 102","#e9c27a",2,50)}${L(.8,"M260 84 V109 M253 102 L260 110 L267 102","#e9c27a",2,50)}
+    </svg>
+    <div class="two">
+      <button class="card" type="button" data-n="1"><strong>② 言葉と私</strong>言葉が世界を区切り、「私」をつくる。<small>言語・記号・物語・他者 など10語</small></button>
+      <button class="card" type="button" data-n="2"><strong>③ 伝統と<br>現代社会</strong>過去を選び直し、いまを結ぶ。<small>伝統・古典・無常・公共性 など10語</small></button>
+    </div>
+    <svg viewBox="0 0 343 58" role="img" aria-label="②と③は、私たちは何者かという問いでつながる">
+      <path d="M83 2 V16 H260 V2" fill="none" stroke="#9aa8c7" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <text x="171" y="40">②の「私は何者か」は、③の「私たちは何者か」へ</text>
+    </svg>`;
+  $("gate").querySelectorAll(".card").forEach(b=>b.onclick=()=>openNet(+b.dataset.n));
+  scrollTo(0,0);
+}
+function openNet(n,i=0){
+  $("gate").hidden=true;$("gate").innerHTML="";
+  parts("");
+  drawNet(NETS[n]);$("title").textContent=W.no+" "+W.t;
+  show(i);
+}
+
+function show(i){
+  const S=W.S,N=W.N;
+  cur=Math.max(0,Math.min(S.length-1,i));
+  const s=S[cur];
+  const seenIds=new Set(S.slice(1,cur).map(x=>x.id));
+  Object.entries(nodeEls).forEach(([k,g])=>{
+    g.classList.toggle("on",k===s.id||(s.hi==="all"));
+    g.classList.toggle("seen",seenIds.has(k));
+  });
+  const hiKeys=new Set(s.hi==="all"?Object.keys(edgeEls):s.hi.map(([a,b])=>ek(a,b)));
+  const seenEdges=new Set();S.slice(1,cur).forEach(x=>Array.isArray(x.hi)&&x.hi.forEach(([a,b])=>seenEdges.add(ek(a,b))));
+  Object.entries(edgeEls).forEach(([k,p])=>{p.classList.toggle("hi",hiKeys.has(k));p.classList.toggle("seen",seenEdges.has(k))});
+  const term=s.term||N[s.id].t;
+  const sym={"<":"←",">":"→","~":"⇄","・":"・"};
+  const crumbs=s.crumbs.map((c,idx,arr)=>{
+    const h=sym[c]?`<i>${sym[c]}</i>`:`<span class="${c===s.id?"cur":""}">${N[c].t}</span>`;
+    const nx=arr[idx+1];
+    return h+(nx&&!sym[c]&&!sym[nx]?"<i>→</i>":"");
+  }).join("");
+  const fig=F[s.fig||s.id]();
+  let body="";
+  if(s.id==="outro"){
+    const pr=s.pairs||[["主体","客体"],["心","身体"],["個人","共同体"],["合理","非合理"]];
+    body=`<div class="pairs">${pr.map(([l,r])=>`<span class="l">${l}</span><span class="x">⇄</span><span class="r">${r}</span>`).join("")}</div>`;
+  }
+  $("scene").innerHTML=`
+    <div class="eyebrow">${s.eyebrow}</div>
+    <h2 class="term${term.length>5&&!s.term?" long":""}">${term}</h2>
+    <p class="lede">${s.lede}</p>
+    ${fig?`<svg class="fig" viewBox="0 0 320 ${W.fh}" aria-hidden="true"><defs><filter id="g2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter></defs>${fig}</svg>`:""}
+    ${body}
+    ${crumbs?`<div class="crumbs">${crumbs}</div>`:""}
+    ${s.link?`<p class="link">${s.link}</p>`:""}
+    ${s.ex?`<div class="ex"><b>評論ではこう使う（例文は自作）</b><q>${s.ex}</q></div>`:""}`;
+  const last=S.length-1;
+  $("count").textContent=String(Math.min(cur,10)).padStart(2,"0")+" / 10";
+  $("hint").style.display=cur===0?"":"none";
+  $("prev").textContent=cur===0?"← 入口":"← 前へ";
+  $("next").textContent=cur===last?"ほかの網へ":"次へ →";
+  mark("#"+W.key+"/"+s.id);
+  scrollTo(0,0);
+}
+function stopAuto(){clearInterval(timer);timer=null;$("auto").textContent="自動で再生"}
+const next=()=>{if(!W)return openNet(0);stopAuto();cur===W.S.length-1?gate():show(cur+1)};
+const prev=()=>{if(!W)return;stopAuto();cur===0?gate():show(cur-1)};
+$("prev").onclick=prev;$("next").onclick=next;$("menu").onclick=gate;
+$("scene").onclick=()=>{stopAuto();if(cur<W.S.length-1)show(cur+1)};
+$("auto").onclick=()=>{
+  if(timer){stopAuto();return}
+  if(cur===W.S.length-1)show(0);
+  $("auto").textContent="止める";
+  timer=setInterval(()=>{if(cur>=W.S.length-1){stopAuto();return}show(cur+1)},W.sec*1000);
+};
+document.addEventListener("keydown",e=>{if(e.altKey||e.metaKey||e.ctrlKey)return;if(e.key==="ArrowRight")next();if(e.key==="ArrowLeft")prev()});
+/* #kotoba/shii のように書くと、その語から開く */
+function route(){
+  const [k,id]=location.hash.slice(1).split("/"),n=NETS.findIndex(w=>w.key===k);
+  if(n<0)return gate();
+  openNet(n,Math.max(0,NETS[n].S.findIndex(s=>s.id===id)));
+}
+addEventListener("hashchange",route);
+route();
+</script>
+</html>
